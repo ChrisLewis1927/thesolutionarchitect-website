@@ -54,7 +54,7 @@ Base: `https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-web
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/about.html
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/privacy.html
 
-## Blog posts — 26 (Markdown source — review these, not the HTML)
+## Blog posts — 18 (Markdown source — review these, not the HTML)
 
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-05-21-why-architecture-decisions-arent-really-technical-problems.md
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-05-22-the-end-of-the-trusted-network.md
@@ -71,16 +71,8 @@ Base: `https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-web
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-11-what-the-aws-well-architected-framework-is-actually-for.md
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-18-what-g-cloud-is-and-why-so-much-public-sector-technology-is-bought-through-it.md
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-18-what-gov-uk-pay-is-and-why-almost-1-800-public-services-take-money-through-it.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-21-understanding-containers-and-choosing-how-to-run-them-on-aws.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-28-choosing-and-running-containers-on-aws.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-30-caching-on-aws-without-overloading-your-database.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-30-designing-reliable-storage-across-aws-regions-with-amazon-s3.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-30-getting-traffic-to-your-application-with-cloudfront-route-53-and-global-accelerator.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-09-30-recovering-a-database-across-aws-regions-with-aurora-and-arc.md
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-10-07-what-digital-outcomes-and-specialists-7-is-and-how-the-public-sector-buys-digital-teams-through-it.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-10-09-what-the-aws-well-architected-framework-is-and-how-its-six-pillars-shape-a-workload.md
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-10-12-tightly-and-loosely-coupled-architectures-what-actually-depends-on-what.md
-- https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-10-23-what-amazon-route-53-is-and-how-dns-gets-users-to-your-application.md
 - https://raw.githubusercontent.com/ChrisLewis1927/thesolutionarchitect-website/main/content/blog/2026-11-02-ingress-and-egress-understanding-which-way-network-traffic-flow.md
 
 ---

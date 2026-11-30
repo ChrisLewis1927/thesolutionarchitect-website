@@ -6,12 +6,12 @@
   <script src="/js/cookie-consent.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Ingress and egress describe the direction network traffic travels, but the distinction depends on where you are looking from. This article explains how inbound and outbound traffic works, how firewalls and NAT control connections, and why understanding both matters for network security, cloud architecture and data transfer costs.">
-  <meta property="og:title" content="Ingress and egress: understanding which way network traffic flow &mdash; The Solution Architect">
+  <meta property="og:title" content="Ingress and egress: understanding which way network traffic flows &mdash; The Solution Architect">
   <meta property="og:description" content="Ingress and egress describe the direction network traffic travels, but the distinction depends on where you are looking from. This article explains how inbound and outbound traffic works, how firewalls and NAT control connections, and why understanding both matters for network security, cloud architecture and data transfer costs.">
   <meta property="og:type" content="article">
   <link rel="canonical" href="ingress-and-egress-understanding-which-way-network-traffic-flow.html">
   <link rel="icon" type="image/png" href="images/favicon.png?v=2">
-  <title>Ingress and egress: understanding which way network traffic flow &mdash; The Solution Architect</title>
+  <title>Ingress and egress: understanding which way network traffic flows &mdash; The Solution Architect</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -43,10 +43,10 @@
     <article class="article">
       <header class="article__header">
         <span class="badge badge--category article__category">Cloud</span>
-        <h1 class="article__title">Ingress and egress: understanding which way network traffic flow</h1>
+        <h1 class="article__title">Ingress and egress: understanding which way network traffic flows</h1>
         <div class="article__meta">
           <span>By The Solution Architect</span>
-          <span>6 min read</span>
+          <span>7 min read</span>
         </div>
       </header>
 
@@ -90,8 +90,7 @@
 <p>Imagine an application server that needs to download software updates and contact an external API, but should never be directly accessible from the internet.</p>
 <p>A common solution is Network Address Translation (NAT).</p>
 <p>The server initiates an outbound connection through a NAT device. The device translates its network address, allowing the request to reach its destination and the response to find its way back.</p>
-<p>However, an external system cannot simply initiate a new connection to the private server through that NAT device.</p>
-<p><a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html" target="_blank" rel="noopener noreferrer">AWS NAT gateways</a> are one implementation of this pattern.</p>
+<p>In an outbound-only NAT setup, external systems cannot initiate new connections to the private server. <a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html" target="_blank" rel="noopener noreferrer">AWS NAT gateways</a> work this way. Other NAT implementations can be configured to allow inbound connections through explicit address mappings or port forwarding.<a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html" target="_blank" rel="noopener noreferrer"></a></p>
 <p>This is also why a private subnet does not necessarily mean a server has no internet access. Private resources can be configured for outbound connectivity while remaining inaccessible to unsolicited inbound connections.</p>
 <h2><strong>Why egress deserves as much attention as ingress</strong></h2>
 <p>Security discussions often concentrate on ingress. We want to prevent unauthorised users from reaching our systems, protect public endpoints and restrict access to databases.</p>
