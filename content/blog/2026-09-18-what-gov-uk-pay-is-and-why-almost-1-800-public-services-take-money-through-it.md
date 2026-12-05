@@ -1,6 +1,6 @@
 ---
-title: What GOV.UK Pay is, and why almost 1,800 public services take money through it
-date: 2026-12-05T14:11:00.000Z
+title: What GOV.UK Pay is, and why so many public services take money through it
+date: 2026-12-05T16:13:00.000Z
 category: Government
 excerpt: >
   GOV.UK Pay allows public sector organisations to accept payments without
