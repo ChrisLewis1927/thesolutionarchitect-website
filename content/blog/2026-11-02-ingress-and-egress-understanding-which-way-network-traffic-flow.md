@@ -1,137 +1,161 @@
 ---
 title: "Ingress and egress: understanding which way network traffic flows"
-date: 2026-11-02T15:54:00.000Z
+date: 2026-12-06T11:46:00.000Z
 category: Cloud
-excerpt: Ingress and egress describe the direction network traffic travels, but
-  the distinction depends on where you are looking from. This article explains
-  how inbound and outbound traffic works, how firewalls and NAT control
-  connections, and why understanding both matters for network security, cloud
-  architecture and data transfer costs.
+excerpt: >
+  What is the difference between ingress and egress? This article explains how
+  network traffic flows between systems, how stateful and stateless firewalls
+  handle connections, and why outbound traffic matters when designing secure and
+  cost-effective architectures.
 author: The Solution Architect
 ---
-When designing an application, we spend a lot of time thinking about how users and other systems connect to it. We configure firewalls, open ports, restrict access and decide which services can communicate with each other.
+When designing an application, you'll often need to consider how users and other systems reach it, which ports need to be open and which components should be able to communicate with each other.
 
-Two terms that regularly appear in those conversations are **ingress** and **egress**. They sound technical, but describe something straightforward: the direction network traffic is travelling.
+Two terms come up regularly in these conversations, **ingress** and **egress**, and they simply describe the direction in which network traffic is travelling.
 
-The interesting part is that the direction depends on where you are looking from. Understanding that distinction helps explain how firewalls work, why private servers can still reach the internet and how outbound traffic can become a security risk.
+The catch is that the direction depends on where you're standing. Once you understand that, it becomes easier to see how firewalls make decisions, why a private server can still reach the internet and how outbound traffic can become a security risk.
 
-#### **What ingress and egress actually mean**
+# **What ingress and egress actually mean**
 
-In networking, the terms describe traffic crossing a boundary:
+Both terms describe traffic crossing a boundary:
 
 * **Ingress (inbound):** Traffic entering a network, system or application.
 * **Egress (outbound):** Traffic leaving a network, system or application.
 
-Think about the entrance to an office building. People coming through the doors are entering (ingress), while people leaving are exiting (egress).
+Think of it like people entering and leaving an office. Whether someone is entering or leaving depends on which building you're looking at.
 
-Network traffic works in much the same way.
+When someone visits a website, their browser sends a request to a web server. From the server's perspective, that request is ingress, while the response it sends back is egress. A normal interaction therefore involves traffic travelling in both directions.
 
-Imagine a website hosted on a server. When someone visits the website, their browser sends a request to the server. That request is ingress traffic from the server's perspective.
+Neither term tells you whether the traffic is good, bad, [trusted or untrusted](https://thesolutionarchitect.uk/the-end-of-the-trusted-network). It simply describes which way it is going.
 
-The server processes the request and sends the webpage back. That response is egress traffic.
+It's also important to distinguish between the direction of traffic and which system initiated the connection. Receiving inbound traffic does not necessarily mean accepting a new inbound connection. It could simply be receiving a response to a request the system made earlier.
 
-Both directions are involved in a normal interaction.
+# Direction depends on where you're standing
 
-This distinction is important because ingress and egress describe the **direction of traffic**, rather than whether the traffic is good, bad, trusted or untrusted.
+When an application queries a database, the query is egress from the application's perspective and ingress from the database's perspective. When the database returns the results, the traffic travels in the opposite direction.
 
-#### **Direction depends on where you are standing**
+| Traffic        | Application perspective | Database perspective |
+| -------------- | ----------------------- | -------------------- |
+| Database query | Egress                  | Ingress              |
+| Query results  | Ingress                 | Egress               |
 
-Consider an application that retrieves information from a database.
+This is why ingress and egress only make sense relative to a particular boundary, whether that's a server, a subnet, a network or an entire cloud environment.
 
-The application sends a query to the database, which processes it and returns the results.
+A query between two servers can be egress from one and ingress to the other without either touching the public internet.
 
-From the application's perspective, the query is egress traffic because it is leaving the application.
+When documenting an architecture, being clear about which boundary you're referring to helps avoid confusion when discussing network access and firewall requirements.
 
-From the database's perspective, exactly the same query is ingress traffic because it is arriving at the database.
+# How firewalls use ingress and egress rules
 
-The response reverses those directions.
+Firewalls use inbound and outbound rules to control which network traffic is permitted.
 
-This is why ingress and egress should always be considered relative to a particular boundary. That might be an individual server, a subnet, an entire network or a cloud environment.
+An ingress rule might allow HTTPS traffic on port 443 so users can reach a website. Another might allow connections to a PostgreSQL database on its [default port of 5432](https://www.postgresql.org/docs/current/runtime-config-connection.html), but only from the application servers that need to use it.
 
-A database query travelling between two servers can be egress from one and ingress to another, even though neither server communicates with the public internet.
+Egress rules control which outbound traffic is permitted. An application that calls an external payment provider over HTTPS could, for example, have its outbound access restricted to that provider, using a firewall capable of identifying the required destination.
 
-#### **How firewalls use ingress and egress rules**
+However, allowing a connection doesn't always mean creating separate rules for both directions.
 
-Firewalls use rules to decide which traffic can enter or leave a system.
+## Stateful firewalls
 
-An ingress rule might allow HTTPS connections on port 443, enabling users to access a website. Another rule might restrict database connections on port 5432 so that only an application server can reach it.
+A [stateful firewall](https://csrc.nist.gov/glossary/term/stateful_inspection) tracks the state of network connections and uses that information when deciding whether traffic should be permitted.
 
-Egress rules work in the opposite direction. They control which destinations a system can contact.
+If an application is allowed to initiate an outbound HTTPS connection, the firewall can automatically permit the associated return traffic without requiring a separate inbound rule.
 
-For example, an application might need to contact an external payment provider over HTTPS. An outbound rule could permit that connection while restricting other destinations.
+The same principle applies in the opposite direction. If a web server is allowed to accept an inbound connection, the associated response can be permitted without a separate outbound rule for that connection.
 
-There is an important detail here: **allowing a connection does not necessarily mean opening both directions separately.**
+## Stateless firewalls
 
-Many modern firewalls are *stateful*. They remember an established connection and automatically permit its return traffic.
+A stateless firewall evaluates traffic without tracking the state of individual connections. Its rules therefore need to permit both the original traffic and the return traffic.
 
-If an application initiates an allowed outbound HTTPS connection, a stateful firewall recognises the response as part of that connection. It does not normally require a separate inbound rule.
+This is where port numbers become important.
 
-A *stateless* firewall treats traffic in each direction independently. You must ensure the rules permit both the original traffic and its response.
+When a client establishes a TCP connection to a web server on port 443, it typically uses a temporary source port, known as an ephemeral port. The server sends its response back to that temporary port, rather than to port 443 on the client.
 
-AWS provides a useful example of this distinction. [Security groups are stateful](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), while [network access control lists (NACLs) are stateless](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html).
+A stateless firewall needs rules that account for both directions of that traffic.
 
-The underlying principles apply well beyond AWS.
+AWS provides a good example of this distinction. Its [security groups are stateful](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), while its [network access control lists (NACLs)](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html), which operate at the subnet level, are stateless.
 
-#### **Outbound access does not mean inbound access**
+Understanding the difference helps explain why a connection might fail even when the destination port appears to be open.
 
-One of the more useful networking patterns is allowing a server to make outbound connections without allowing external systems to initiate connections to it.
+# Outbound access does not mean inbound access
 
-Imagine an application server that needs to download software updates and contact an external API, but should never be directly accessible from the internet.
+A common networking requirement is to allow a server to initiate outbound connections without allowing external systems to initiate connections to it.
 
-A common solution is Network Address Translation (NAT).
+An application server might need to download software updates or communicate with an external API, but there may be no reason for anyone on the internet to connect directly to it.
 
-The server initiates an outbound connection through a NAT device. The device translates its network address, allowing the request to reach its destination and the response to find its way back.
+For IPv4 networks, one common way of achieving this is through Network Address Translation (NAT).
 
-In an outbound-only NAT setup, external systems cannot initiate new connections to the private server. [AWS NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) work this way. Other NAT implementations can be configured to allow inbound connections through explicit address mappings or port forwarding.[](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html)
+The server's outbound traffic passes through a NAT device, which translates its source address and, where applicable, its source port. When the response arrives, the NAT device translates the destination information so that the traffic reaches the original server.
 
-This is also why a private subnet does not necessarily mean a server has no internet access. Private resources can be configured for outbound connectivity while remaining inaccessible to unsolicited inbound connections.
+In an outbound-only NAT configuration, external systems cannot initiate unsolicited inbound connections to the private server through that NAT device.
 
-#### **Why egress deserves as much attention as ingress**
+This is how [AWS public NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) provide internet connectivity to workloads in private subnets, when the appropriate network routes are in place.
 
-Security discussions often concentrate on ingress. We want to prevent unauthorised users from reaching our systems, protect public endpoints and restrict access to databases.
+Other NAT implementations can allow inbound connections through [static address mappings or port forwarding](https://www.rfc-editor.org/rfc/rfc3022), so it's important to understand how your particular implementation is configured.
 
-But allowing unrestricted egress creates its own problems.
+For IPv6 workloads, AWS also provides an [egress-only internet gateway](https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html), which allows workloads to initiate connections to the internet while preventing unsolicited inbound internet connections.
 
-Consider an application that has been compromised. Even if an attacker cannot connect directly to the server, malicious software running on it might be able to initiate outbound connections.
+The important distinction is that NAT, routing and firewalls serve different purposes. NAT translates addresses, routing determines where traffic travels, and firewalls control which traffic is permitted.
 
-That could allow information to be sent to an external destination, a process known as **data exfiltration**.
+A server in a private subnet is therefore not necessarily isolated from the internet. It can have outbound internet connectivity without accepting connections initiated from the internet.
 
-Restricting egress helps reduce that risk. Instead of allowing an application to communicate with any destination, network controls can limit it to the services and endpoints it actually needs.
+# Why egress deserves as much attention as ingress
 
-This does require some thought. Applications may depend on external APIs, software repositories, monitoring services and authentication providers.
+It's easy to focus on ingress when designing network security: keeping unauthorised users out, protecting public endpoints and restricting access to databases.
 
-Blocking everything without understanding those dependencies can break a perfectly functioning service.
+However, unrestricted outbound access creates risks of its own.
 
-Where supported, private service endpoints offer another option. For example, [VPC endpoints](https://docs.aws.amazon.com/prescriptive-guidance/latest/secure-outbound-network-traffic/accessing-aws-resources.html) can connect workloads privately to certain cloud services without requiring an internet gateway or NAT gateway.
+If an application is compromised, malicious software running on it may still be able to establish outbound connections, even if an attacker cannot connect directly to the server.
 
-#### **There is a cost consideration too**
+Those connections could be used to transfer sensitive information outside the organisation, an activity known as [data exfiltration](https://csrc.nist.gov/glossary/term/exfiltration).
 
-In cloud computing, egress also appears in billing discussions.
+Restricting egress helps reduce that risk by limiting the destinations and services that an application can communicate with.
 
-Cloud providers may charge for data leaving their infrastructure, particularly when it is transferred to the public internet or between geographical regions.
+The challenge is understanding what the application actually needs. Modern applications often depend on external APIs, software repositories, monitoring platforms, DNS and authentication providers. Blocking outbound traffic without understanding those dependencies can prevent an otherwise healthy application from functioning.
 
-For example, [AWS generally provides free data transfer into its cloud from the internet](https://aws.amazon.com/about-aws/global-infrastructure/global-network/faqs/), but applies charges to certain outbound transfers, subject to allowances and exceptions. Transfers between Availability Zones or Regions can have their own charges.
+Private connectivity can also help reduce the need for internet access.
 
-Network egress and billable internet data transfer are therefore not quite the same thing.
+On AWS, for example, [VPC endpoints](https://docs.aws.amazon.com/prescriptive-guidance/latest/secure-outbound-network-traffic/accessing-aws-resources.html) allow workloads to access supported AWS services without requiring an internet gateway or NAT gateway.
 
-An application sending a database query to another server is producing outbound traffic, but that does not automatically mean it has incurred an internet data transfer charge.
+An application that only needs to communicate with Amazon S3 might therefore be able to use a VPC endpoint rather than requiring general internet access.
 
-For systems handling large volumes of data, understanding the actual traffic path matters when estimating running costs.
+Egress filtering is not a complete defence against data exfiltration, however. An approved connection could still be misused. It should form part of a wider security approach that includes appropriate access controls, monitoring and protection of sensitive data.
 
-#### **What this means when designing a system**
+# There is a cost consideration too
 
-When reviewing a network or application architecture, I find it useful to consider the traffic from the perspective of each component.
+Egress is also a term you'll encounter when looking at cloud computing costs, although network egress and billable data transfer are not quite the same thing.
 
-For every connection, there are a few practical questions worth answering:
+[AWS does not charge for standard data transfer into its services from the internet](https://aws.amazon.com/about-aws/global-infrastructure/global-network/faqs/), but some outbound transfers incur charges, subject to allowances and exceptions.
+
+Data moving between Availability Zones or Regions can also incur charges, depending on the services involved and how the traffic travels between them.
+
+The networking components themselves can introduce additional costs. AWS [NAT gateways incur hourly and data processing charges](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html), meaning that traffic passing through them can cost money even when the underlying data transfer would otherwise be free.
+
+This is one reason AWS recommends considering VPC endpoints when a significant proportion of NAT gateway traffic is destined for supported AWS services.
+
+[Gateway VPC endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html) for Amazon S3 and DynamoDB have no additional endpoint charges, while [interface endpoints](https://aws.amazon.com/privatelink/pricing/) have their own hourly and data processing costs. Whether an endpoint is cheaper depends on the architecture and the volume of traffic involved.
+
+A query from an application to a database on another server is still outbound traffic from the application's perspective, but it does not necessarily incur an internet data transfer charge.
+
+For systems that move large volumes of data, understanding the actual network path is an important part of estimating running costs.
+
+# What this means when designing a system
+
+When I review an architecture, I find it useful to look at the traffic from each component's perspective and ask a few questions about every connection.
 
 * Which system initiates the connection?
 * Where does the traffic need to go?
-* Which network boundaries does it cross?
+* Which protocols and ports are required?
+* Which network boundaries does the traffic cross?
 * What needs to be permitted for the connection and its response?
-* Does the destination need to be accessible over the internet at all?
+* Does the destination need to be reachable from the internet at all?
+* Can outbound access be restricted to the destinations the application actually needs?
+* Are there any security or cost implications associated with the chosen network path?
 
-These questions help identify where access is necessary, where it can be restricted and whether traffic is following the intended path.
+These questions help establish where access is necessary, where it can be restricted and whether traffic follows the path you intended.
 
-The simplest way to remember the terminology is that **ingress enters and egress exits**.
+They also help when troubleshooting connectivity problems. Rather than simply opening more ports until a connection works, you can follow the traffic through the architecture and identify which component is preventing it from reaching its destination.
 
-Just remember to establish whose entrance or exit you are talking about. The same packet can be leaving one system while entering another, and that difference is what makes the terminology useful when designing and securing networks.
+The simplest way to remember it is that **ingress enters and egress exits**, as long as you're clear whose entrance or exit you mean.
+
+The same packet can be leaving one system while entering another, and that's what makes these terms so useful when designing and securing networks.
