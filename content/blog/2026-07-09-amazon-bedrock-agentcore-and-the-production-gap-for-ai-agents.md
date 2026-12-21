@@ -1,13 +1,13 @@
 ---
 title: Amazon Bedrock AgentCore and the production gap for AI agents
-date: 2026-07-10T00:50:00.000Z
+date: 2026-12-21T16:18:00.000Z
 category: Architecture
 excerpt: AI agents are easy to demo and hard to run safely. Amazon Bedrock
   AgentCore is AWS's attempt to turn agent prototypes into governed, observable,
   production workloads.
 author: The Solution Architect
 ---
-I came away from AWS Summit in Washington with a thought that has stuck with me ever since, building an AI agent isn't really the hard bit any more.
+I came away from AWS Summit in Washington with a thought that has stuck with me ever since, which is that building an AI agent isn't really the hard bit any more.
  
 That might sound odd, given how new agents still feel, but the barrier to a working proof of concept has fallen remarkably quickly, to the point where a developer can stitch together a model, a prompt, a few tools and a little memory in a surprisingly short time. Where things get difficult is a few weeks later, when somebody asks whether that agent should be allowed anywhere near a real business process.
  
@@ -27,9 +27,9 @@ The way I find most useful to think about AgentCore is as a set of managed servi
  
 # **Runtime gives the agent somewhere to live**
  
-The first thing any agent needs is somewhere to run, and a script on a developer's laptop won't cope with real users, long-running tasks and the unpredictable paths agents tend to take. [AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html) is AWS's managed, serverless home for agents and tools, and it speaks both the Model Context Protocol (MCP) and Agent-to-Agent (A2A). If you choose the microVM compute type, each user session gets a dedicated microVM with its own CPU, memory and filesystem, which is shut down and sanitised when the session ends.
+The first thing any agent needs is somewhere to run, and a script on a developer's laptop won't cope with real users, long-running tasks and the unpredictable paths agents tend to take. [AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html) is AWS's managed home for agents and tools, serverless by default, and it speaks both the Model Context Protocol (MCP) and Agent-to-Agent (A2A). If you choose the microVM compute type, each user session gets a dedicated microVM with its own CPU, memory and filesystem, and when the session ends the microVM is terminated and its memory sanitised.
  
-That isolation is worth slowing down on, because agents are messy workloads that hold intermediate state, write files and pick up where they left off. If one caseworker's session could bleed into another's, you'd have a serious problem before the model had answered a single question. Bear in mind, though, that since August 2026 Runtime has also offered an Instances compute type, which can host several collaborating agents on one shared instance, so check which isolation model you're actually getting. AWS is also clear that [Runtime doesn't map sessions to users for you](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html), which means your own application still has to make sure a session really belongs to the person using it.
+That isolation is worth slowing down on, because agents are messy workloads that hold intermediate state, write files and pick up where they left off. If one caseworker's session could bleed into another's, you'd have a serious problem before the model had answered a single question. Bear in mind, though, that since August 2026 Runtime has also offered an Instances compute type, which can host several collaborating agents on one shared instance, so check which isolation model you're actually getting. It's also worth knowing who ties a session to a user. On platform version V2 with microVMs, Runtime pins any session created with a user identity to that user. On V1 or on Instances [it doesn't enforce that mapping at all](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html), so your own application has to make sure each session really belongs to the person using it.
  
 # **Memory is a data store, so govern it like one**
  
@@ -49,7 +49,7 @@ Two of the tools an agent might reach for deserve a closer look, because they're
  
 A common mistake is to assume that an agent can be instructed into behaving safely, as though a carefully worded system prompt were enough on its own. AWS's own [Well-Architected guidance for agentic AI](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentsec02-bp01.html) is blunt about this, saying that authorisation done only through prompt instructions isn't enough because prompts can be manipulated.
  
-[AgentCore Policy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html) takes a different route by sitting on the Gateway, intercepting each tool call that passes through it and checking it against your policies before letting it through. You can write those policies in Cedar, AWS's open-source policy language, or in Dogwood, a newer superset of Cedar that AWS now recommends. If you'd rather not learn either, you can describe a rule in plain English and let the service draft and validate one for you. In our example, a policy could refuse any payment change above a set amount, or allow it only for users with a particular role, and it would hold firm whatever the prompt happened to say.
+[AgentCore Policy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html) takes a different route by sitting on the Gateway, intercepting each tool call that passes through it and checking it against your policies before letting it through. You can write those policies in Cedar, AWS's open-source policy language, or in [Dogwood](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authoring-guide.html), an open-source language that accepts every Cedar policy and adds conditions Cedar can't express, such as rules that depend on what the agent has already done earlier in the session. If you'd rather not learn either, you can describe a rule in plain English and let the service draft and validate one for you. In our example, a policy could refuse any payment change above a set amount, or allow it only for users with a particular role, and it would hold firm whatever the prompt happened to say.
  
 The important idea here is where the control sits. A rule buried in a prompt can be misunderstood, ignored or argued around, whereas a rule enforced at the tool boundary behaves like any other enterprise control, because it's deterministic and you can inspect and audit it. That's the real difference between asking an agent to behave and designing a system that limits what it can do.
  
@@ -63,7 +63,7 @@ Seeing what happened is only half the job, though, because you also need to judg
  
 Everything so far has assumed a single agent, but success has a habit of multiplying them, and while one agent is a project, ten agents are a platform problem. [AWS Agent Registry](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html), generally available since August 2026, is a managed catalogue where teams publish agents, MCP servers, tools and skills, approve them through a workflow and let both people and agents search for what already exists.
  
-Without something like it, teams end up duplicating tools, rebuilding similar agents and losing track of what has actually been approved. A registry won't solve governance on its own, and AWS points out that it doesn't verify the packages or endpoints its records point to, but it does give governance somewhere to live. That matters a great deal in a larger organisation, where the hard question soon becomes whether anyone knows which agents exist, who owns them, what they can reach and whether they should still be running.
+Without something like it, teams end up duplicating tools, rebuilding similar agents and losing track of what has actually been approved. A registry won't solve governance on its own, because an approval is only as good as the review behind it, but it does give governance somewhere to live. That matters a great deal in a larger organisation, where the hard question soon becomes whether anyone knows which agents exist, who owns them, what they can reach and whether they should still be running.
  
 # **Where I would start**
  
@@ -73,4 +73,4 @@ As for where to begin, the worst approach is to announce an enterprise agent str
  
 What makes AgentCore interesting is that it acknowledges the part of the story that agent hype tends to skip. The value lies less in making agents clever and more in making them governable enough to use, and that gap between a prototype and a system is exactly where solution architects need to be paying attention.
  
-*First published in July 2026 and updated in November 2026 to reflect changes to AgentCore since then.*
+*First published in July 2026 and updated in December 2026 to reflect changes to AgentCore since then.*
